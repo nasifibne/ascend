@@ -28,7 +28,8 @@ main{flex:1;padding:8px 18px}
 .swatch.sel{border-color:var(--acc)}
 .pick{flex:1;padding:12px 6px;border-radius:14px;background:var(--card2);border:2px solid var(--line);color:var(--text);font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
 .pick.sel{border-color:var(--acc)}
-.pick svg{width:70px;height:90px}
+.pick svg{width:60px;height:84px}
+.pick{padding:10px 2px}
 .stage-name{font-size:24px;font-weight:800;margin-top:2px}
 .stage-sub{color:var(--muted);font-size:13px;margin-top:2px}
 .bar{height:9px;background:var(--card2);border-radius:9px;overflow:hidden;margin-top:6px}
@@ -235,12 +236,14 @@ input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);ba
 const KEY='ascend_v1';
 const STAGES=[
   {n:'Ember',xp:0,c1:'#ff9a5a',c2:'#c2410c'},
-  {n:'Spark',xp:60,c1:'#ffb347',c2:'#ea580c'},
-  {n:'Kindle',xp:160,c1:'#ffc857',c2:'#f97316'},
-  {n:'Flame',xp:320,c1:'#ffd166',c2:'#ef4444'},
-  {n:'Blaze',xp:560,c1:'#fde68a',c2:'#e11d48'},
-  {n:'Phoenix',xp:900,c1:'#fef3c7',c2:'#db2777'},
-  {n:'Sun',xp:1400,c1:'#fffbeb',c2:'#f59e0b'}
+  {n:'Spark',xp:40,c1:'#ffb347',c2:'#ea580c'},
+  {n:'Kindle',xp:100,c1:'#ffc857',c2:'#f97316'},
+  {n:'Flame',xp:180,c1:'#ffd166',c2:'#ef4444'},
+  {n:'Blaze',xp:300,c1:'#fde68a',c2:'#e11d48'},
+  {n:'Inferno',xp:450,c1:'#fecaca',c2:'#dc2626'},
+  {n:'Phoenix',xp:650,c1:'#fef3c7',c2:'#db2777'},
+  {n:'Titan',xp:900,c1:'#e0e7ff',c2:'#7c3aed'},
+  {n:'Sun',xp:1250,c1:'#fffbeb',c2:'#f59e0b'}
 ];
 const TRIGGERS=['Bored','Stressed','Lonely','Late night','Scrolling','Tired','In bed','Sad'];
 const QUOTES=['The urge is a wave. It peaks and passes.','You don\'t have to win the day. Just this moment.','Every urge you beat makes the next one weaker.','Discipline is choosing what you want most over what you want now.','Feelings are visitors. Let them come and go.'];
@@ -269,10 +272,61 @@ function tick(){ // award daily XP for each clean day passed
 const SKINS=['#f6d7b8','#e8b98a','#c98e5f','#9a6440','#6b4127'];
 const HAIR=['#2b1d14','#1a1a1a','#3d2817','#1a1a1a','#0f0f0f'];
 function avatarSVG(stage,vit,mini,styleOverride){
-  const st=styleOverride||S.style||'man';
-  return st==='spirit'?spiritSVG(stage,vit,mini):humanSVG(stage,vit,mini,st,S.skin??1);
+  const st=styleOverride||S.style||'arm';
+  if(st==='arm')return armSVG(stage,vit,mini,S.skin??1);
+  const s7=Math.round(stage*6/(STAGES.length-1)); // older avatars have 7 looks
+  return st==='spirit'?spiritSVG(s7,vit,mini):humanSVG(s7,vit,mini,st,S.skin??1);
 }
-function viewBoxFor(st){return (st||S.style||'man')==='spirit'?'0 0 250 250':'0 0 200 300'}
+function viewBoxFor(st){return (st||S.style||'arm')==='spirit'?'0 0 250 250':'0 0 200 300'}
+
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let c=[n>>16,n>>8&255,n&255];const m=f<0?0:255,a=Math.abs(f);c=c.map(v=>Math.round(v+(m-v)*a));return `rgb(${c})`}
+
+// Raised-fist forearm: thin and pale at first, then thicker, more defined and veinier each stage
+function armSVG(stage,vit,mini,skinI){
+  const t=stage/(STAGES.length-1),s=STAGES[stage],low=vit<35,u=Math.random().toString(36).slice(2,8);
+  const skin=SKINS[skinI],dk=shade(SKINS[skinI],-.3),dk2=shade(SKINS[skinI],-.48),lt=shade(SKINS[skinI],.22);
+  const ww=19+t*10, bw=21+t*34, bt=23+t*25, as=t*10, fw=31+t*13, X=100;
+  let g=`<defs>
+   <radialGradient id="aa${u}"><stop offset="0" stop-color="${s.c1}" stop-opacity="${.5*vit/100+.08}"/><stop offset="1" stop-color="${s.c2}" stop-opacity="0"/></radialGradient>
+   <linearGradient id="sk${u}" x1="0" x2="1"><stop offset="0" stop-color="${dk}"/><stop offset=".28" stop-color="${lt}"/><stop offset=".62" stop-color="${skin}"/><stop offset="1" stop-color="${dk}"/></linearGradient>
+   <linearGradient id="fk${u}" x1="0" x2="1"><stop offset="0" stop-color="${dk}"/><stop offset=".3" stop-color="${lt}"/><stop offset=".7" stop-color="${skin}"/><stop offset="1" stop-color="${dk}"/></linearGradient></defs>`;
+  g+=`<circle cx="100" cy="150" r="${80+stage*8}" fill="url(#aa${u})"/>`;
+  if(stage>=STAGES.length-1)g+=`<g style="animation:spin 18s linear infinite;transform-origin:100px 150px"><circle cx="100" cy="150" r="98" fill="none" stroke="${s.c1}" stroke-width="2" stroke-dasharray="4 10" opacity=".7"/></g>`;
+  g+=`<g class="bob"><g transform="rotate(${low?9:0} 100 300)">`;
+  // forearm
+  g+=`<path d="M${X-ww} 112 C${X-ww-2} 150 ${X-bw} 168 ${X-bw} 214 C${X-bw} 250 ${X-bt} 276 ${X-bt} 302 L${X+bt+4} 302 C${X+bt+4} 270 ${X+bw+as} 246 ${X+bw+as} 196 C${X+bw+as} 150 ${X+ww+2} 140 ${X+ww} 112Z" fill="url(#sk${u})"/>`;
+  // muscle definition
+  if(stage>=1){const o=(.12+.5*t).toFixed(2);
+    g+=`<path d="M${X-ww*.3} 126 C${X-bw*.15} 170 ${X-bw*.35} 230 ${X-bw*.25} 302" stroke="${dk}" stroke-width="${3+5*t}" fill="none" opacity="${o}" stroke-linecap="round"/>`;
+    g+=`<path d="M${X+ww*.55} 122 C${X+bw*.4} 160 ${X+bw*.7} 205 ${X+bw*.55} 270" stroke="${dk}" stroke-width="${2+4*t}" fill="none" opacity="${o}" stroke-linecap="round"/>`;
+    g+=`<ellipse cx="${X+bw*.5+as*.5}" cy="200" rx="${bw*.32}" ry="${38+20*t}" fill="${lt}" opacity="${(.08+.3*t).toFixed(2)}"/>`;
+    g+=`<ellipse cx="${X-bw*.55}" cy="225" rx="${bw*.22}" ry="${30+15*t}" fill="${lt}" opacity="${(.05+.25*t).toFixed(2)}"/>`;}
+  // veins
+  const V=[
+    [3,`M${X-ww*.15} 120 C${X-bw*.1} 160 ${X+bw*.15} 192 ${X+bw*.05} 302`],
+    [4,`M${X+ww*.5} 118 C${X+bw*.5} 150 ${X+bw*.62} 212 ${X+bw*.45} 302`],
+    [5,`M${X-ww*.6} 122 C${X-bw*.6} 170 ${X-bw*.58} 232 ${X-bw*.42} 302`],
+    [6,`M${X+bw*.1} 185 C${X+bw*.3} 198 ${X+bw*.36} 214 ${X+bw*.52} 236`],
+    [6,`M${X-bw*.52} 200 C${X-bw*.3} 214 ${X-bw*.15} 226 ${X+bw*.03} 242`],
+    [7,`M${X-ww*.1} 140 C${X-bw*.3} 150 ${X-bw*.45} 166 ${X-bw*.55} 188`],
+    [7,`M${X+bw*.55} 150 C${X+bw*.4} 170 ${X+bw*.25} 175 ${X+bw*.08} 178`],
+    [8,`M${X+bw*.46} 262 C${X+bw*.2} 270 ${X+bw*.1} 286 ${X} 302`],
+    [8,`M${X-bw*.42} 270 C${X-bw*.2} 262 ${X-bw*.12} 250 ${X-bw*.05} 236`]];
+  V.filter(v=>stage>=v[0]).forEach(v=>{const w=4.5+t*3;g+=`<path d="${v[1]}" stroke="${dk2}" stroke-width="${w+2}" fill="none" opacity=".22" stroke-linecap="round" transform="translate(1.5 1.5)"/><path d="${v[1]}" stroke="${shade(skin,-.12)}" stroke-width="${w}" fill="none" opacity=".9" stroke-linecap="round"/><path d="${v[1]}" stroke="${lt}" stroke-width="${w*.35}" fill="none" opacity=".75" stroke-linecap="round" transform="translate(-1 -1)"/>`});
+  // wristband
+  if(stage>=4)g+=`<rect x="${X-ww-3}" y="118" width="${ww*2+6}" height="13" rx="4" fill="${s.c2}"/><rect x="${X-ww-3}" y="123" width="${ww*2+6}" height="3" fill="${s.c1}"/>`;
+  else g+=`<path d="M${X-ww+3} 117 Q${X} 121 ${X+ww-3} 117" stroke="${dk}" stroke-width="1.5" fill="none" opacity=".5"/>`;
+  // fist
+  g+=`<rect x="${X-fw}" y="34" width="${fw*2}" height="86" rx="${18+t*5}" fill="url(#fk${u})"/>`;
+  for(let i=0;i<4;i++){const cx=X-fw*.75+i*fw*.5;g+=`<circle cx="${cx}" cy="${42-(i===1||i===2?3:0)}" r="${fw/4}" fill="${i<2?lt:skin}"/><ellipse cx="${cx-1}" cy="${37-(i===1||i===2?3:0)}" rx="${fw/9}" ry="${fw/14}" fill="#fff" opacity="${(.1+.25*t).toFixed(2)}"/>`}
+  for(let i=0;i<4;i++){const x=X-fw+2+i*(fw*.5-1);g+=`<rect x="${x}" y="50" width="${fw*.5-2}" height="44" rx="${8+t*3}" fill="${i<2?lt:skin}" stroke="${dk}" stroke-width="1.4" stroke-opacity=".55"/><path d="M${x+4} 72 h${fw*.5-10}" stroke="${dk}" stroke-width="1.2" opacity=".35"/>`}
+  // thumb across the fingers
+  g+=`<path d="M${X-fw-3} 98 C${X-fw-3} 84 ${X-fw*.4} 83 ${X+fw*.4} 86 C${X+fw*.65} 88 ${X+fw*.65} 108 ${X+fw*.35} 110 C${X-fw*.3} 115 ${X-fw-3} 115 ${X-fw-3} 104Z" fill="${lt}" stroke="${dk}" stroke-width="1.4" stroke-opacity=".6"/>`;
+  g+=`<ellipse cx="${X+fw*.38}" cy="97" rx="5" ry="4" fill="${shade(skin,.35)}" opacity=".7"/>`;
+  g+=`</g></g>`;
+  if(stage>=4&&!low){for(let i=0;i<stage;i++){const a=i/stage*6.28;g+=`<circle cx="${100+Math.cos(a)*90}" cy="${150+Math.sin(a)*110}" r="${2+i%2}" fill="${s.c1}" opacity=".8"><animate attributeName="opacity" values=".2;1;.2" dur="${1.5+i*.3}s" repeatCount="indefinite"/></circle>`}}
+  return g;
+}
 
 function humanSVG(stage,vit,mini,gender,skinI){
   const fem=gender==='woman',low=vit<35,strong=vit>=70,id=Math.random().toString(36).slice(2,8);
@@ -478,7 +532,7 @@ function doRelapse(){
 // ---------- settings ----------
 function setPin(){const v=document.getElementById('pinIn').value;if(!/^\d{4}$/.test(v))return toast('PIN must be 4 digits');S.pin=v;save();document.getElementById('pinIn').value='';toast('PIN saved')}
 function clearPin(){S.pin=null;save();toast('PIN removed')}
-function skip(d){S.offset+=d;render();toast(`Skipped ahead ${d} day${d>1?'s':''}`)}
+function skip(d){S.offset+=d;render();clock();toast(`Skipped ahead ${d} day${d>1?'s':''}`)}
 function askReset(){openModal(`<h2>Reset everything?</h2><p class="muted" style="margin-bottom:16px">This erases your avatar, XP, history and PIN on this device.</p><button class="btn full" style="color:var(--bad);margin-bottom:10px" onclick="S=fresh();save();closeModal();render();toast('Reset done')">Yes, reset</button><button class="btn full" onclick="closeModal()">Cancel</button>`)}
 
 // ---------- lock ----------
@@ -521,21 +575,21 @@ function saveStart(){
 
 // ---------- avatar picker ----------
 function pickerHTML(){
-  const st=S.style||'man',sk=S.skin??1;
-  const opt=(k,l)=>`<button class="pick ${st===k?'sel':''}" onclick="setStyle('${k}')"><svg viewBox="${viewBoxFor(k)}">${avatarSVG(2,80,true,k)}</svg>${l}</button>`;
-  return `<div class="row" style="margin-bottom:14px">${opt('man','Man')}${opt('woman','Woman')}${opt('spirit','Spirit')}</div>
+  const st=S.style||'arm',sk=S.skin??1;
+  const opt=(k,l)=>`<button class="pick ${st===k?'sel':''}" onclick="setStyle('${k}')"><svg viewBox="${viewBoxFor(k)}">${avatarSVG(k==='arm'?5:2,80,true,k)}</svg>${l}</button>`;
+  return `<div class="row" style="margin-bottom:14px">${opt('arm','Arm')}${opt('man','Man')}${opt('woman','Woman')}${opt('spirit','Spirit')}</div>
   ${st==='spirit'?'':`<h3>Skin tone</h3><div class="row" style="justify-content:center;gap:12px">${SKINS.map((c,i)=>`<div class="swatch ${sk===i?'sel':''}" style="background:${c}" onclick="setSkin(${i})"></div>`).join('')}</div>`}`;
 }
 function refreshPickers(){document.getElementById('avatarPicker').innerHTML=pickerHTML();const o=document.getElementById('obPick');if(o)o.innerHTML=pickerHTML()}
 function setStyle(k){S.style=k;save();render();refreshPickers()}
 function setSkin(i){S.skin=i;save();render();refreshPickers()}
 function onboard(){
-  if(!S.style)S.style='man';
+  if(!S.style)S.style='arm';
   openModal(`<h2 class="center">Choose your avatar</h2><p class="muted center" style="margin-bottom:14px">It starts plain and grows stronger, fitter and more confident with every clean day. You can change this later in Settings.</p><div id="obPick">${pickerHTML()}</div><div style="height:16px"></div><button class="btn pri full" onclick="S.onboarded=true;save();closeModal()">Start my journey</button>`);
 }
 
 // ---------- init ----------
-load();buildLock();
+load();if(S.avV!==2){S.style='arm';S.avV=2;save()}buildLock();
 if(S.pin)document.getElementById('lock').classList.add('show');
 render();refreshPickers();
 if(!S.onboarded)onboard();setInterval(render,60000);clock();setInterval(clock,1000);
