@@ -281,49 +281,122 @@ function viewBoxFor(st){return (st||S.style||'arm')==='spirit'?'0 0 250 250':'0 
 
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let c=[n>>16,n>>8&255,n&255];const m=f<0?0:255,a=Math.abs(f);c=c.map(v=>Math.round(v+(m-v)*a));return `rgb(${c})`}
 
-// Raised-fist forearm: thin and pale at first, then thicker, more defined and veinier each stage
+// Realistic raised fist (palm side). Every part is lit with SVG lighting filters: a blurred
+// silhouette gives rounded volume, fractal noise adds skin pores, and a specular pass adds sheen.
+// Warm subsurface tones, knuckle wrinkles, a thumbnail, wrist creases, tendons, arm hair and veins
+// make it read as a real hand. It grows from slim and plain to muscular and vascular over 9 forms.
+function mixC(a,b,f){const p=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('')}
 function armSVG(stage,vit,mini,skinI){
   const t=stage/(STAGES.length-1),s=STAGES[stage],low=vit<35,u=Math.random().toString(36).slice(2,8);
-  const skin=SKINS[skinI],dk=shade(SKINS[skinI],-.3),dk2=shade(SKINS[skinI],-.48),lt=shade(SKINS[skinI],.22);
-  const ww=19+t*10, bw=21+t*34, bt=23+t*25, as=t*10, fw=31+t*13, X=100;
-  let g=`<defs>
-   <radialGradient id="aa${u}"><stop offset="0" stop-color="${s.c1}" stop-opacity="${.5*vit/100+.08}"/><stop offset="1" stop-color="${s.c2}" stop-opacity="0"/></radialGradient>
-   <linearGradient id="sk${u}" x1="0" x2="1"><stop offset="0" stop-color="${dk}"/><stop offset=".28" stop-color="${lt}"/><stop offset=".62" stop-color="${skin}"/><stop offset="1" stop-color="${dk}"/></linearGradient>
-   <linearGradient id="fk${u}" x1="0" x2="1"><stop offset="0" stop-color="${dk}"/><stop offset=".3" stop-color="${lt}"/><stop offset=".7" stop-color="${skin}"/><stop offset="1" stop-color="${dk}"/></linearGradient></defs>`;
-  g+=`<circle cx="100" cy="150" r="${80+stage*8}" fill="url(#aa${u})"/>`;
+  const skin=SKINS[skinI],dark=skinI>=3;
+  const sh=mixC(skin,'#5b2616',.36),deep=mixC(skin,'#2a110a',.6),hi=mixC(skin,'#fff3e6',.3),
+    blush=mixC(skin,'#d0503f',dark?.16:.28),vein=mixC(skin,dark?'#3b2a30':'#4d5b78',dark?.24:.24),
+    nailC=mixC(skin,'#f6cfc8',dark?.3:.5),hair=mixC(skin,'#24160e',.7);
+  const X=100,fw=33+t*9,FT=44-t*3,L=X-fw,R=X+fw,ww=20+t*8,bw=23+t*30,bt=26+t*22,as=t*8,WY=FT+84;
+  const U=k=>`url(#${k}${u})`;
+  let sd=11+stage;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const lit=(k,b,sc,sp)=>`<filter id="${k}${u}" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceAlpha" stdDeviation="${b}" result="b"/>
+<feTurbulence type="fractalNoise" baseFrequency="${mini?.5:1.25}" numOctaves="2" seed="4" result="n"/>
+<feComposite in="b" in2="n" operator="arithmetic" k2="1" k3="${mini?0:.03}" result="h"/>
+<feDiffuseLighting in="h" surfaceScale="${sc}" diffuseConstant="1" result="d"><feDistantLight azimuth="225" elevation="50"/></feDiffuseLighting>
+<feSpecularLighting in="h" surfaceScale="${sc}" specularConstant="${sp}" specularExponent="24" result="s"><feDistantLight azimuth="225" elevation="36"/></feSpecularLighting>
+<feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1=".84" k2=".36" result="l"/>
+<feComposite in="s" in2="SourceAlpha" operator="in" result="sc"/>
+<feComposite in="l" in2="sc" operator="arithmetic" k2="1" k3="1"/>
+<feComposite in2="SourceAlpha" operator="in"/></filter>`;
+  const blur=(k,n)=>`<filter id="${k}${u}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${n}"/></filter>`;
+  const mot=`<filter id="mo${u}" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="9"/><feColorMatrix values="0 0 0 0 .8  0 0 0 0 .36  0 0 0 0 .28  0 0 0 .7 -.3"/><feComposite in2="SourceAlpha" operator="in" result="m"/><feComposite in="m" in2="SourceGraphic" operator="atop"/></filter>`;
+  const sp=(.06+.14*t).toFixed(2);
+  // geometry
+  const FA=`M${X-ww} ${WY-6} C${X-ww-1} 150 ${X-bw} 172 ${X-bw} 216 C${X-bw} 254 ${X-bt} 282 ${X-bt} 340 L${X+bt+4} 340 C${X+bt+4} 276 ${X+bw+as} 252 ${X+bw+as} 202 C${X+bw+as} 156 ${X+ww+2} 144 ${X+ww} ${WY-6}Z`;
+  const fr=[.272,.266,.252,.21],off=[3,0,3,9];let cx=L;
+  const F=fr.map((f,i)=>{const w=f*2*fw,o={x:cx,w,top:FT+off[i],bot:FT+38+off[i]*.35};cx+=w;return o});
+  const th=19+t*4,TY=FT+27,TX=X+fw*.28;
+  const thumb=`M${L-4} ${TY+th+18} C${L-9} ${TY+13} ${L+2} ${TY+1} ${X-fw*.25} ${TY} L${TX-9} ${TY+1} C${TX+7} ${TY+1} ${TX+8} ${TY+th-1} ${TX-7} ${TY+th} L${X-fw*.32} ${TY+th+3} C${L+16} ${TY+th+5} ${L+9} ${TY+th+24} ${L-4} ${TY+th+18}Z`;
+  const palm=`M${L+4} ${FT+12} L${R-4} ${FT+16} C${R+3} ${FT+48} ${R+1} ${FT+76} ${X+ww+3} ${WY-4} Q${X} ${WY+6} ${X-ww-1} ${WY-4} C${L-3} ${FT+86} ${L-7} ${FT+74} ${L-3} ${FT+52}Z`;
+
+  let g=`<defs>${mot}${lit('la',13,9,sp)}${lit('lh',9,7,sp)}${lit('lf',3.2,5,sp)}${lit('lt',3.6,5,sp)}${lit('ln',1.2,2,.5)}${lit('lv',1.4,1.2,.04)}${lit('lb',2.2,4,.12)}
+<radialGradient id="aa${u}"><stop offset="0" stop-color="${s.c1}" stop-opacity="${.5*vit/100+.08}"/><stop offset="1" stop-color="${s.c2}" stop-opacity="0"/></radialGradient>
+<linearGradient id="ag${u}" x1="0" x2="1"><stop offset="0" stop-color="${sh}"/><stop offset=".3" stop-color="${skin}"/><stop offset=".55" stop-color="${mixC(skin,'#fff3e6',.1)}"/><stop offset="1" stop-color="${sh}"/></linearGradient>
+<linearGradient id="fg${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${blush}"/><stop offset=".35" stop-color="${skin}"/><stop offset=".85" stop-color="${skin}"/><stop offset="1" stop-color="${blush}"/></linearGradient>
+<linearGradient id="tg${u}" x1="0" x2="1"><stop offset="0" stop-color="${skin}"/><stop offset=".75" stop-color="${skin}"/><stop offset="1" stop-color="${blush}"/></linearGradient>
+<linearGradient id="ng${u}" x1="0" x2="1"><stop offset="0" stop-color="${mixC(nailC,'#ffffff',.35)}"/><stop offset=".22" stop-color="${nailC}"/><stop offset=".85" stop-color="${nailC}"/><stop offset="1" stop-color="${mixC(nailC,'#ffffff',.6)}"/></linearGradient>
+${blur('b1',.7)}${blur('b2',1.6)}${blur('b4',3.5)}${blur('b8',8)}
+<clipPath id="cf${u}"><path d="${FA}"/></clipPath>
+<clipPath id="cg${u}">${F.map(f=>`<rect x="${f.x}" y="${f.top}" width="${f.w}" height="${f.bot-f.top+12}"/>`).join('')}</clipPath></defs>`;
+
+  g+=`<circle cx="100" cy="150" r="${80+stage*8}" fill="${U('aa')}"/>`;
   if(stage>=STAGES.length-1)g+=`<g style="animation:spin 18s linear infinite;transform-origin:100px 150px"><circle cx="100" cy="150" r="98" fill="none" stroke="${s.c1}" stroke-width="2" stroke-dasharray="4 10" opacity=".7"/></g>`;
-  g+=`<g class="bob"><g transform="rotate(${low?9:0} 100 300)">`;
-  // forearm
-  g+=`<path d="M${X-ww} 112 C${X-ww-2} 150 ${X-bw} 168 ${X-bw} 214 C${X-bw} 250 ${X-bt} 276 ${X-bt} 302 L${X+bt+4} 302 C${X+bt+4} 270 ${X+bw+as} 246 ${X+bw+as} 196 C${X+bw+as} 150 ${X+ww+2} 140 ${X+ww} 112Z" fill="url(#sk${u})"/>`;
-  // muscle definition
-  if(stage>=1){const o=(.12+.5*t).toFixed(2);
-    g+=`<path d="M${X-ww*.3} 126 C${X-bw*.15} 170 ${X-bw*.35} 230 ${X-bw*.25} 302" stroke="${dk}" stroke-width="${3+5*t}" fill="none" opacity="${o}" stroke-linecap="round"/>`;
-    g+=`<path d="M${X+ww*.55} 122 C${X+bw*.4} 160 ${X+bw*.7} 205 ${X+bw*.55} 270" stroke="${dk}" stroke-width="${2+4*t}" fill="none" opacity="${o}" stroke-linecap="round"/>`;
-    g+=`<ellipse cx="${X+bw*.5+as*.5}" cy="200" rx="${bw*.32}" ry="${38+20*t}" fill="${lt}" opacity="${(.08+.3*t).toFixed(2)}"/>`;
-    g+=`<ellipse cx="${X-bw*.55}" cy="225" rx="${bw*.22}" ry="${30+15*t}" fill="${lt}" opacity="${(.05+.25*t).toFixed(2)}"/>`;}
-  // veins
+  g+=`<g class="bob"><g transform="rotate(${low?9:0} 100 300)"><g filter="${U('mo')}">`;
+
+  // ---- forearm ----
+  g+=`<path d="${FA}" fill="${U('ag')}" filter="${U('la')}"/>`;
+  g+=`<g clip-path="${U('cf')}">`;
+  // muscle bellies and the groove between them
+  const mo=(.1+.38*t).toFixed(2);
+  g+=`<ellipse cx="${X-bw*.5}" cy="${212+10*t}" rx="${bw*.36}" ry="${40+16*t}" fill="${hi}" opacity="${mo}" filter="${U('b8')}"/>`;
+  g+=`<ellipse cx="${X+bw*.4+as*.5}" cy="${200+6*t}" rx="${bw*.4}" ry="${46+16*t}" fill="${hi}" opacity="${mo}" filter="${U('b8')}"/>`;
+  g+=`<path d="M${X-ww*.25} ${WY+12} C${X-bw*.05} 175 ${X-bw*.2} 240 ${X-bw*.12} 330" stroke="${sh}" stroke-width="${5+9*t}" fill="none" opacity="${(.1+.42*t).toFixed(2)}" filter="${U('b4')}"/>`;
+  g+=`<path d="M${X+bw*.85+as} 170 C${X+bw*.7+as} 220 ${X+bw*.8} 270 ${X+bt*.9} 330" stroke="${sh}" stroke-width="${4+6*t}" fill="none" opacity="${(.08+.3*t).toFixed(2)}" filter="${U('b4')}"/>`;
+  // wrist tendons
+  if(stage>=2){const o=(.12+.3*t).toFixed(2);[[-.28,46],[.12,40]].forEach(([dx,len])=>{const x=X+ww*dx;
+    g+=`<path d="M${x} ${WY+4} C${x-1} ${WY+len*.5} ${x-3} ${WY+len*.8} ${x-6} ${WY+len}" stroke="${hi}" stroke-width="3.2" fill="none" opacity="${o}" filter="${U('b1')}" stroke-linecap="round"/><path d="M${x+2.4} ${WY+4} C${x+1.4} ${WY+len*.5} ${x-.6} ${WY+len*.8} ${x-3.6} ${WY+len}" stroke="${sh}" stroke-width="1.6" fill="none" opacity="${o}" filter="${U('b1')}" stroke-linecap="round"/>`})}
+  // veins: raised tubes with a soft cast shadow
   const V=[
-    [3,`M${X-ww*.15} 120 C${X-bw*.1} 160 ${X+bw*.15} 192 ${X+bw*.05} 302`],
-    [4,`M${X+ww*.5} 118 C${X+bw*.5} 150 ${X+bw*.62} 212 ${X+bw*.45} 302`],
-    [5,`M${X-ww*.6} 122 C${X-bw*.6} 170 ${X-bw*.58} 232 ${X-bw*.42} 302`],
-    [6,`M${X+bw*.1} 185 C${X+bw*.3} 198 ${X+bw*.36} 214 ${X+bw*.52} 236`],
-    [6,`M${X-bw*.52} 200 C${X-bw*.3} 214 ${X-bw*.15} 226 ${X+bw*.03} 242`],
-    [7,`M${X-ww*.1} 140 C${X-bw*.3} 150 ${X-bw*.45} 166 ${X-bw*.55} 188`],
-    [7,`M${X+bw*.55} 150 C${X+bw*.4} 170 ${X+bw*.25} 175 ${X+bw*.08} 178`],
-    [8,`M${X+bw*.46} 262 C${X+bw*.2} 270 ${X+bw*.1} 286 ${X} 302`],
-    [8,`M${X-bw*.42} 270 C${X-bw*.2} 262 ${X-bw*.12} 250 ${X-bw*.05} 236`]];
-  V.filter(v=>stage>=v[0]).forEach(v=>{const w=4.5+t*3;g+=`<path d="${v[1]}" stroke="${dk2}" stroke-width="${w+2}" fill="none" opacity=".22" stroke-linecap="round" transform="translate(1.5 1.5)"/><path d="${v[1]}" stroke="${shade(skin,-.12)}" stroke-width="${w}" fill="none" opacity=".9" stroke-linecap="round"/><path d="${v[1]}" stroke="${lt}" stroke-width="${w*.35}" fill="none" opacity=".75" stroke-linecap="round" transform="translate(-1 -1)"/>`});
-  // wristband
-  if(stage>=4)g+=`<rect x="${X-ww-3}" y="118" width="${ww*2+6}" height="13" rx="4" fill="${s.c2}"/><rect x="${X-ww-3}" y="123" width="${ww*2+6}" height="3" fill="${s.c1}"/>`;
-  else g+=`<path d="M${X-ww+3} 117 Q${X} 121 ${X+ww-3} 117" stroke="${dk}" stroke-width="1.5" fill="none" opacity=".5"/>`;
-  // fist
-  g+=`<rect x="${X-fw}" y="34" width="${fw*2}" height="86" rx="${18+t*5}" fill="url(#fk${u})"/>`;
-  for(let i=0;i<4;i++){const cx=X-fw*.75+i*fw*.5;g+=`<circle cx="${cx}" cy="${42-(i===1||i===2?3:0)}" r="${fw/4}" fill="${i<2?lt:skin}"/><ellipse cx="${cx-1}" cy="${37-(i===1||i===2?3:0)}" rx="${fw/9}" ry="${fw/14}" fill="#fff" opacity="${(.1+.25*t).toFixed(2)}"/>`}
-  for(let i=0;i<4;i++){const x=X-fw+2+i*(fw*.5-1);g+=`<rect x="${x}" y="50" width="${fw*.5-2}" height="44" rx="${8+t*3}" fill="${i<2?lt:skin}" stroke="${dk}" stroke-width="1.4" stroke-opacity=".55"/><path d="M${x+4} 72 h${fw*.5-10}" stroke="${dk}" stroke-width="1.2" opacity=".35"/>`}
-  // thumb across the fingers
-  g+=`<path d="M${X-fw-3} 98 C${X-fw-3} 84 ${X-fw*.4} 83 ${X+fw*.4} 86 C${X+fw*.65} 88 ${X+fw*.65} 108 ${X+fw*.35} 110 C${X-fw*.3} 115 ${X-fw-3} 115 ${X-fw-3} 104Z" fill="${lt}" stroke="${dk}" stroke-width="1.4" stroke-opacity=".6"/>`;
-  g+=`<ellipse cx="${X+fw*.38}" cy="97" rx="5" ry="4" fill="${shade(skin,.35)}" opacity=".7"/>`;
-  g+=`</g></g>`;
+    [3,`M${X-ww*.15} ${WY+6} C${X-bw*.1} 165 ${X+bw*.15} 196 ${X+bw*.05} 330`],
+    [4,`M${X+ww*.5} ${WY+4} C${X+bw*.5} 155 ${X+bw*.62} 215 ${X+bw*.45} 330`],
+    [5,`M${X-ww*.6} ${WY+6} C${X-bw*.6} 172 ${X-bw*.58} 234 ${X-bw*.42} 330`],
+    [6,`M${X+bw*.1} 188 C${X+bw*.3} 200 ${X+bw*.36} 216 ${X+bw*.52} 238`],
+    [6,`M${X-bw*.52} 202 C${X-bw*.3} 216 ${X-bw*.15} 228 ${X+bw*.03} 244`],
+    [7,`M${X-ww*.1} 142 C${X-bw*.3} 152 ${X-bw*.45} 168 ${X-bw*.55} 190`],
+    [7,`M${X+bw*.55} 152 C${X+bw*.4} 172 ${X+bw*.25} 177 ${X+bw*.08} 180`],
+    [8,`M${X+bw*.46} 264 C${X+bw*.2} 272 ${X+bw*.1} 288 ${X} 330`],
+    [8,`M${X-bw*.42} 272 C${X-bw*.2} 264 ${X-bw*.12} 252 ${X-bw*.05} 238`]].filter(v=>stage>=v[0]);
+  if(V.length){const w=(2+2.6*t).toFixed(1);
+    g+=`<g opacity=".28" filter="${U('b2')}" transform="translate(1 1.5)">${V.map(v=>`<path d="${v[1]}" stroke="${deep}" stroke-width="${+w+1.5}" fill="none" stroke-linecap="round"/>`).join('')}</g>`;
+    g+=`<g opacity="${(.45+.4*t).toFixed(2)}" filter="${U('lv')}">${V.map(v=>`<path d="${v[1]}" stroke="${vein}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`).join('')}</g>`;}
+  // fine arm hair
+  if(!mini&&!dark){let h='';for(let i=0;i<90;i++){const y=WY+20+rnd()*190,x=X-bw+rnd()*bw*2,l=2.5+rnd()*3,a=1.85+rnd()*.5;h+=`M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(a)*l).toFixed(1)} ${(Math.sin(a)*l).toFixed(1)}`}
+    g+=`<path d="${h}" stroke="${hair}" stroke-width=".45" opacity=".28" stroke-linecap="round" fill="none"/>`}
+  // shadow the hand casts on the wrist
+  g+=`<ellipse cx="${X}" cy="${WY+2}" rx="${ww+8}" ry="7" fill="${deep}" opacity=".5" filter="${U('b4')}"/>`;
+  if(stage<4)[0,5].forEach(d=>{g+=`<path d="M${X-ww+4} ${WY+4+d} Q${X} ${WY+8+d} ${X+ww-4} ${WY+4+d}" stroke="${deep}" stroke-width=".8" fill="none" opacity=".45" filter="${U('b1')}"/>`});
+  g+=`</g>`;
+  // sweatband
+  if(stage>=4){let r='';for(let x=X-ww-4;x<X+ww+4;x+=2.4)r+=`M${x.toFixed(1)} ${WY+3}v15`;
+    g+=`<g filter="${U('lb')}"><rect x="${X-ww-5}" y="${WY+2}" width="${ww*2+10}" height="17" rx="5" fill="${s.c2}"/><rect x="${X-ww-5}" y="${WY+9}" width="${ww*2+10}" height="3" fill="${s.c1}"/></g><path d="${r}" stroke="#000" stroke-width=".7" opacity=".16"/>`}
+
+  // ---- hand ----
+  g+=`<path d="${palm}" fill="${skin}" filter="${U('lh')}"/>`;
+  // hypothenar pad and life line
+  g+=`<path d="M${R-1} ${FT+44} C${R+2} ${FT+62} ${R-6} ${WY-6} ${X+ww*.4} ${WY-4} C${X+fw*.1} ${WY-14} ${X+fw*.3} ${FT+46} ${R-1} ${FT+44}Z" fill="${mixC(skin,'#d0503f',.07)}" filter="${U('lh')}" opacity=".9"/>`;
+  // curled fingertips tucked into the palm
+  F.forEach((f,i)=>{g+=`<ellipse cx="${f.x+f.w/2}" cy="${f.bot+6}" rx="${f.w*.42}" ry="8" fill="${blush}" filter="${U('lt')}"/>`;
+    if(i>=2)g+=`<path d="M${f.x+f.w*.22} ${f.bot+10} Q${f.x+f.w/2} ${f.bot+15} ${f.x+f.w*.78} ${f.bot+10}" stroke="${mixC(nailC,'#ffffff',.5)}" stroke-width=".9" fill="none" opacity=".35"/>`});
+  // the four middle phalanges facing the viewer
+  F.forEach((f,i)=>{g+=`<rect x="${f.x-.4}" y="${f.top}" width="${f.w+.8}" height="${f.bot-f.top}" rx="${f.w*.47}" ry="12" fill="${U('fg')}" filter="${U('lf')}"/>`});
+  // creases between fingers, knuckle wrinkles and the bony knuckle tops
+  g+=`<g filter="${U('b1')}">`;
+  F.slice(1).forEach((f,i)=>{g+=`<path d="M${f.x} ${Math.max(f.top,F[i].top)+9} L${f.x+.3} ${f.bot}" stroke="${deep}" stroke-width="1.5" opacity=".6"/>`});
+  F.forEach(f=>{const c=f.x+f.w/2,q=f.w*.24;[8,11.5,15].forEach((d,j)=>{g+=`<path d="M${c-q+j} ${f.top+d} q${q-j} ${2.2-j*.4} ${2*(q-j)} 0" stroke="${sh}" stroke-width=".7" fill="none" opacity=".55"/>`});
+    g+=`<path d="M${c-q} ${f.bot-9} q${q} 2 ${2*q} 0" stroke="${sh}" stroke-width=".7" fill="none" opacity=".45"/>`;
+    g+=`<ellipse cx="${c-1.5}" cy="${f.top+5}" rx="${f.w*.24}" ry="2.6" fill="${mixC(hi,'#ffffff',.3)}" opacity="${(.25+.3*t).toFixed(2)}"/>`});
+  g+=`</g>`;
+  // thumb's shadow on the fingers
+  g+=`<g clip-path="${U('cg')}"><path d="${thumb}" fill="${deep}" opacity=".55" filter="${U('b4')}" transform="translate(1.5 4.5)"/></g>`;
+  // thenar eminence + thumb
+  g+=`<path d="M${L-1} ${TY+th} C${L-9} ${WY-24} ${X-ww-6} ${WY-6} ${X-ww*.2} ${WY-3} C${X+2} ${WY-16} ${X-fw*.1} ${TY+th+4} ${X-fw*.4} ${TY+th} Z" fill="${skin}" filter="${U('lh')}"/>`;
+  g+=`<path d="${thumb}" fill="${U('tg')}" filter="${U('lt')}"/>`;
+  g+=`<path d="M${X-fw*.05} ${TY+3} q-2.4 ${th*.42} 0 ${th-4}" stroke="${sh}" stroke-width=".9" fill="none" opacity=".55" filter="${U('b1')}"/>`;
+  g+=`<path d="M${X-fw*.05-3} ${TY+5} q-1.6 ${th*.3} 0 ${th-8}" stroke="${sh}" stroke-width=".6" fill="none" opacity=".4" filter="${U('b1')}"/>`;
+  g+=`<path d="M${L+4} ${TY+th+12} C${L+14} ${WY-14} ${X-6} ${WY-8} ${X+2} ${WY-3}" stroke="${sh}" stroke-width="1" fill="none" opacity=".4" filter="${U('b1')}"/>`;
+  // thumbnail with lunula, cuticle and gloss
+  const nx=TX-21,ny=TY+3.5,nw=15+t,nh=th-8;
+  g+=`<rect x="${nx-1.2}" y="${ny-1}" width="${nw+2}" height="${nh+2}" rx="${nh*.45}" fill="${sh}" opacity=".55" filter="${U('b1')}"/>`;
+  g+=`<rect x="${nx}" y="${ny}" width="${nw}" height="${nh}" rx="${nh*.45}" fill="${U('ng')}" filter="${U('ln')}"/>`;
+  g+=`<path d="M${nx+3} ${ny+2.5} Q${nx+nw*.55} ${ny+1} ${nx+nw-3} ${ny+2.5}" stroke="#fff" stroke-width="1.3" fill="none" opacity=".55" stroke-linecap="round"/>`;
+  g+=`</g></g></g>`;
   if(stage>=4&&!low){for(let i=0;i<stage;i++){const a=i/stage*6.28;g+=`<circle cx="${100+Math.cos(a)*90}" cy="${150+Math.sin(a)*110}" r="${2+i%2}" fill="${s.c1}" opacity=".8"><animate attributeName="opacity" values=".2;1;.2" dur="${1.5+i*.3}s" repeatCount="indefinite"/></circle>`}}
   return g;
 }
