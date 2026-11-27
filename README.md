@@ -16,4 +16,12 @@ A habit-quitting companion app with an evolving avatar. Every clean day makes yo
 ## Run
 Open `index.html` in any browser. No build step or dependencies.
 
+## Install on your phone
+Ascend is an installable web app (PWA): it gets a home-screen icon, opens full-screen and works offline.
+1. In the repo go to **Settings → Pages**, set Source to *Deploy from a branch*, branch `main`, folder `/ (root)`, and save.
+2. Open `https://<your-username>.github.io/ascend/` on your phone.
+3. **Android (Chrome):** ⋮ menu → *Install app*. **iPhone (Safari):** Share → *Add to Home Screen*.
+
+When you change files, bump `VERSION` in `sw.js` so installed copies pick up the update.
+
 Prototype tools in Settings let you fast-forward days to watch the avatar evolve.
