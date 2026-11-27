@@ -1,7 +1,7 @@
 // Offline support: the app shell is cached on install; pages use network-first so updates
 // show up when online, everything else (icons, fonts) is served from cache first.
 // Bump VERSION whenever you change files so phones pick up the new copy.
-const VERSION = 'ascend-v2';
+const VERSION = 'ascend-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 

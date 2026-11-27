@@ -279,12 +279,10 @@ function tick(){ // award daily XP for each clean day passed
 
 // ---------- avatar ----------
 const SKINS=['#f6d7b8','#e8b98a','#c98e5f','#9a6440','#6b4127'];
-const HAIR=['#2b1d14','#1a1a1a','#3d2817','#1a1a1a','#0f0f0f'];
 function avatarSVG(stage,vit,mini,styleOverride){
   const st=styleOverride||S.style||'arm';
-  if(st==='arm')return armSVG(stage,vit,mini,S.skin??1);
-  const s7=Math.round(stage*6/(STAGES.length-1)); // older avatars have 7 looks
-  return st==='spirit'?spiritSVG(s7,vit,mini):humanSVG(s7,vit,mini,st,S.skin??1);
+  if(st!=='spirit')return armSVG(stage,vit,mini,S.skin??1);
+  return spiritSVG(Math.round(stage*6/(STAGES.length-1)),vit,mini); // spirit has 7 looks
 }
 function viewBoxFor(st){return (st||S.style||'arm')==='spirit'?'0 0 250 250':'0 0 200 300'}
 
@@ -407,70 +405,6 @@ ${blur('b1',.7)}${blur('b2',1.6)}${blur('b4',3.5)}${blur('b8',8)}
   g+=`<path d="M${nx+3} ${ny+2.5} Q${nx+nw*.55} ${ny+1} ${nx+nw-3} ${ny+2.5}" stroke="#fff" stroke-width="1.3" fill="none" opacity=".55" stroke-linecap="round"/>`;
   g+=`</g></g></g>`;
   if(stage>=4&&!low){for(let i=0;i<stage;i++){const a=i/stage*6.28;g+=`<circle cx="${100+Math.cos(a)*90}" cy="${150+Math.sin(a)*110}" r="${2+i%2}" fill="${s.c1}" opacity=".8"><animate attributeName="opacity" values=".2;1;.2" dur="${1.5+i*.3}s" repeatCount="indefinite"/></circle>`}}
-  return g;
-}
-
-function humanSVG(stage,vit,mini,gender,skinI){
-  const fem=gender==='woman',low=vit<35,strong=vit>=70,id=Math.random().toString(36).slice(2,8);
-  const skin=SKINS[skinI],hair=HAIR[skinI],s=STAGES[stage];
-  const shirt=['#6b7280','#3b82f6','#0891b2','#1f2937','#111827','#7f1d1d','#92400e'][stage];
-  const pants=['#4b5563','#1f2937','#1e293b','#111827','#0f172a','#1c1917','#451a03'][stage];
-  const sw=(fem?26:30)+stage*(fem?1.2:2.3), wa=(fem?18:23)+stage*(fem?.3:1.1), hip=fem?27:wa;
-  const aw=(fem?10:11.5)+stage*(fem?.5:1.1), dy=low?7:0, hx=100;
-  // arm pose: slouched, relaxed, or confident hands-on-hips
-  const pose=low?'slouch':(strong&&stage>=3?'proud':'relax');
-  const arm=side=>{
-    const k=side, shx=hx+k*(sw-7), shy=100+(low?4:0);
-    let ex,ey,hx2,hy;
-    if(pose==='proud'){ex=hx+k*(sw+20);ey=136;hx2=hx+k*(wa+3);hy=166}
-    else if(pose==='slouch'){ex=hx+k*(sw-1);ey=146;hx2=hx+k*(sw-6);hy=190}
-    else{ex=hx+k*(sw+5);ey=141;hx2=hx+k*(sw+3);hy=182}
-    const fore=stage>=4?shirt:skin;
-    return `<line x1="${shx}" y1="${shy}" x2="${ex}" y2="${ey}" stroke="${shirt}" stroke-width="${aw}" stroke-linecap="round"/>
-      <line x1="${ex}" y1="${ey}" x2="${hx2}" y2="${hy}" stroke="${fore}" stroke-width="${aw-2}" stroke-linecap="round"/>
-      ${stage>=4?`<line x1="${ex+(hx2-ex)*.8}" y1="${ey+(hy-ey)*.8}" x2="${hx2}" y2="${hy}" stroke="${s.c1}" stroke-width="${aw-1}" stroke-linecap="butt"/>`:''}
-      <circle cx="${hx2}" cy="${hy+2}" r="${aw*.55}" fill="${skin}"/>`;
-  };
-  let g=`<defs><radialGradient id="ha${id}"><stop offset="0" stop-color="${s.c1}" stop-opacity="${.5*vit/100+.08}"/><stop offset="1" stop-color="${s.c2}" stop-opacity="0"/></radialGradient></defs>`;
-  g+=`<circle cx="100" cy="160" r="${78+stage*9}" fill="url(#ha${id})"/>`;
-  if(stage>=6)g+=`<g style="animation:spin 18s linear infinite;transform-origin:100px 150px"><circle cx="100" cy="150" r="96" fill="none" stroke="${s.c1}" stroke-width="2" stroke-dasharray="4 10" opacity=".7"/></g>`;
-  g+=`<g class="bob">`;
-  // cape
-  if(stage>=5)g+=`<path d="M${hx-sw+4} 96 L${hx+sw-4} 96 L${hx+sw+16} 262 Q100 250 ${hx-sw-16} 262Z" fill="${s.c2}" opacity=".9"/>`;
-  // long hair behind (woman)
-  if(fem)g+=`<g transform="translate(0 ${dy})"><path d="M77 62 Q73 33 100 34 Q127 33 123 62 L127 116 Q100 124 73 116Z" fill="${hair}"/></g>`;
-  // legs
-  const lp=fem?hip:wa;
-  g+=`<path d="M${hx-lp} 170 L${hx+lp} 170 L${hx+lp-3} 266 L103 266 L100 204 L97 266 L${hx-lp+3} 266Z" fill="${pants}"/>`;
-  const shoe=stage>=1?(stage>=5?s.c2:'#e5e7eb'):'#374151';
-  g+=`<ellipse cx="${(hx-lp+3+97)/2-2}" cy="270" rx="${(97-(hx-lp+3))/2+5}" ry="7" fill="${shoe}"/><ellipse cx="${(103+hx+lp-3)/2+2}" cy="270" rx="${(hx+lp-3-103)/2+5}" ry="7" fill="${shoe}"/>`;
-  // neck
-  g+=`<rect x="92" y="${74+dy}" width="16" height="${20-dy}" rx="4" fill="${skin}"/>`;
-  // torso
-  const top=88+(low?4:0);
-  g+=fem
-    ?`<path d="M${hx-sw} ${top+12} Q${hx-sw} ${top+2} ${hx-sw+12} ${top} L${hx+sw-12} ${top} Q${hx+sw} ${top+2} ${hx+sw} ${top+12} L${hx+wa} 148 L${hx+hip} 176 L${hx-hip} 176 L${hx-wa} 148Z" fill="${shirt}"/>`
-    :`<path d="M${hx-sw} ${top+12} Q${hx-sw} ${top+2} ${hx-sw+12} ${top} L${hx+sw-12} ${top} Q${hx+sw} ${top+2} ${hx+sw} ${top+12} L${hx+wa} 176 L${hx-wa} 176Z" fill="${shirt}"/>`;
-  g+=`<path d="M91 ${top} Q100 ${top+10} 109 ${top}" fill="${skin}"/>`;
-  if(stage>=4)g+=`<line x1="100" y1="${top+8}" x2="100" y2="174" stroke="${s.c1}" stroke-width="2.5"/><path d="M${hx-sw+3} ${top+8} L${hx-sw+10} ${top+3}" stroke="${s.c1}" stroke-width="3"/><path d="M${hx+sw-3} ${top+8} L${hx+sw-10} ${top+3}" stroke="${s.c1}" stroke-width="3"/>`;
-  if(stage>=2&&stage<6)g+=`<path d="M${hx+sw*.42} 104 c-4 6 -4 12 2 14 c6 -2 6 -8 2 -14 c0 4 -2 6 -2 6 c0 -2 -1 -4 -2 -6z" fill="${s.c1}"/>`;
-  if(stage>=6)g+=`<path d="M${hx-sw+8} ${top+10} L${hx+sw-8} ${top+10} L${hx+wa-3} 150 L100 160 L${hx-wa+3} 150Z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><circle cx="100" cy="122" r="7" fill="${s.c2}"/>`;
-  g+=`<rect x="${hx-(fem?hip:wa)}" y="168" width="${(fem?hip:wa)*2}" height="6" fill="#1c1917" opacity=".7"/>`;
-  g+=arm(-1)+arm(1);
-  // head
-  g+=`<g transform="translate(0 ${dy})">`;
-  g+=`<circle cx="78" cy="64" r="5" fill="${skin}"/><circle cx="122" cy="64" r="5" fill="${skin}"/><circle cx="100" cy="60" r="22" fill="${skin}"/>`;
-  g+=fem?`<path d="M78 60 Q79 36 100 37 Q121 36 122 60 Q113 45 97 49 Q86 52 78 60Z" fill="${hair}"/>`
-        :`<path d="M78 60 Q76 35 100 35 Q124 35 122 60 Q118 46 100 46 Q84 46 78 60Z" fill="${hair}"/>`;
-  if(fem)g+=`<path d="M78 56 Q71 84 77 112 L87 110 Q82 84 84 58Z" fill="${hair}"/><path d="M122 56 Q129 84 123 112 L113 110 Q118 84 116 58Z" fill="${hair}"/>`;
-  if(stage>=3)g+=`<rect x="78" y="47" width="44" height="6" rx="3" fill="${s.c2}"/>`;
-  if(low){g+=`<path d="M88 63 q4 3 8 0 M104 63 q4 3 8 0" stroke="#2a1a12" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M93 76 Q100 71 107 76" stroke="#2a1a12" stroke-width="2.5" fill="none" stroke-linecap="round"/>`}
-  else{g+=`<ellipse cx="92" cy="62" rx="2.8" ry="3.4" fill="#2a1a12"/><ellipse cx="108" cy="62" rx="2.8" ry="3.4" fill="#2a1a12"/>
-    <path d="M87 ${strong?55:56} L96 ${strong?54:56} M104 ${strong?54:56} L113 ${strong?55:56}" stroke="${hair}" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M93 72 Q100 ${strong?79:76} 107 72" stroke="#2a1a12" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
-    if(fem)g+=`<circle cx="87" cy="70" r="3.5" fill="#ff8a80" opacity=".35"/><circle cx="113" cy="70" r="3.5" fill="#ff8a80" opacity=".35"/>`}
-  g+=`</g></g>`;
-  if(stage>=3&&!low){for(let i=0;i<stage;i++){const a=i/stage*6.28;g+=`<circle cx="${100+Math.cos(a)*88}" cy="${155+Math.sin(a)*100}" r="${2+i%2}" fill="${s.c1}" opacity=".8"><animate attributeName="opacity" values=".2;1;.2" dur="${1.5+i*.3}s" repeatCount="indefinite"/></circle>`}}
   return g;
 }
 
@@ -659,7 +593,7 @@ function saveStart(){
 function pickerHTML(){
   const st=S.style||'arm',sk=S.skin??1;
   const opt=(k,l)=>`<button class="pick ${st===k?'sel':''}" onclick="setStyle('${k}')"><svg viewBox="${viewBoxFor(k)}">${avatarSVG(k==='arm'?5:2,80,true,k)}</svg>${l}</button>`;
-  return `<div class="row" style="margin-bottom:14px">${opt('arm','Arm')}${opt('man','Man')}${opt('woman','Woman')}${opt('spirit','Spirit')}</div>
+  return `<div class="row" style="margin-bottom:14px">${opt('arm','Hand')}${opt('spirit','Spirit')}</div>
   ${st==='spirit'?'':`<h3>Skin tone</h3><div class="row" style="justify-content:center;gap:12px">${SKINS.map((c,i)=>`<div class="swatch ${sk===i?'sel':''}" style="background:${c}" onclick="setSkin(${i})"></div>`).join('')}</div>`}`;
 }
 function refreshPickers(){document.getElementById('avatarPicker').innerHTML=pickerHTML();const o=document.getElementById('obPick');if(o)o.innerHTML=pickerHTML()}
@@ -671,7 +605,7 @@ function onboard(){
 }
 
 // ---------- init ----------
-load();if(S.avV!==2){S.style='arm';S.avV=2;save()}buildLock();
+load();if(S.avV!==2){S.style='arm';S.avV=2;save()}if(S.style!=='spirit'&&S.style!=='arm'){S.style='arm';save()}buildLock();
 if(S.pin)document.getElementById('lock').classList.add('show');
 render();refreshPickers();
 if(!S.onboarded)onboard();setInterval(render,60000);clock();setInterval(clock,1000);
